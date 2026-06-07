@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoltSpot - EV Nearest Bunk Finder & Slot Booking</title>
+    <!-- Modern Typography: Outfit & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet.js for Interactive Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <!-- Chart.js for Admin Panel Analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Lucide Icons via CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Top App Navigation -->
+        <header class="app-header">
+            <div class="brand-section">
+                <div class="logo-icon">
+                    <i data-lucide="zap" class="pulse-icon"></i>
+                </div>
+                <div>
+                    <h1>VoltSpot</h1>
+                    <p class="subtitle">EV Nearest Bunk Finder & Slot Booking</p>
+                </div>
+            </div>
+            <div class="header-project-details">
+                <div class="project-tag">Final Year Project</div>
+                <div class="team-meta">
+                    <span><i data-lucide="users"></i> Vidhusha V. & Kavitha I.</span>
+                    <span><i data-lucide="code-2"></i> Python / Flask</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main View Split Panel -->
+        <main class="split-viewport">
+            
+            <!-- LEFT PANEL: Mobile Phone Simulator -->
+            <section class="simulator-panel">
+                <div class="panel-badge">EV Mobile App Client</div>
+                <div class="phone-frame">
+                    <div class="phone-bezel-inner">
+                        <!-- Speaker & Camera Bezel -->
+                        <div class="phone-top-island">
+                            <div class="camera"></div>
+                            <div class="speaker"></div>
+                        </div>
+                        
+                        <!-- Phone screen -->
+                        <div class="phone-screen" id="phone-screen">
+                            
+                            <!-- Phone Status Bar -->
+                            <div class="phone-status-bar">
+                                <span class="status-time" id="status-time">09:41</span>
+                                <div class="status-icons">
+                                    <i data-lucide="signal" class="w-3 h-3"></i>
+                                    <i data-lucide="wifi" class="w-3 h-3"></i>
+                                    <div class="battery-status-wrapper">
+                                        <span id="screen-battery-pct">80%</span>
+                                        <i data-lucide="battery" id="screen-battery-icon"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- SCREEN CONTENT WRAPPER -->
+                            <div class="screen-view-container">
+                                
+                                <!-- SCREEN 1: Welcome/Auth Screen -->
+                                <div id="screen-auth" class="screen-view active-view">
+                                    <div class="auth-wrapper">
+                                        <div class="auth-header">
+                                            <div class="auth-logo">
+                                                <i data-lucide="zap"></i>
+                                            </div>
+                                            <h2>VoltSpot</h2>
+                                            <p>Powering your journey, sustainably</p>
+                                        </div>
+                                        
+                                        <!-- Login Form -->
+                                        <div id="login-form-container" class="auth-form-container">
+                                            <h3>Welcome Back</h3>
+                                            <div class="input-group">
+                                                <label for="login-username"><i data-lucide="user"></i> Username</label>
+                                                <input type="text" id="login-username" placeholder="Enter username" value="demo_user">
+                                            </div>
+                                            <div class="input-group">
+                                                <label for="login-password"><i data-lucide="lock"></i> Password</label>
+                                                <input type="password" id="login-password" placeholder="Enter password" value="password123">
+                                            </div>
+                                            <button id="btn-login" class="btn btn-primary btn-block">
+                                                Sign In <i data-lucide="arrow-right"></i>
+                                            </button>
+                                            <p class="auth-switch">Don't have an account? <span id="switch-to-register">Register here</span></p>
+                                        </div>
+                                        
+                                        <!-- Register Form -->
+                                        <div id="register-form-container" class="auth-form-container hidden">
+                                            <h3>Create Account</h3>
+                                            <div class="input-group">
+                                                <label for="reg-username"><i data-lucide="user"></i> Username</label>
+                                                <input type="text" id="reg-username" placeholder="Choose username">
+                                            </div>
+                                            <div class="input-group">
+                                                <label for="reg-email"><i data-lucide="mail"></i> Email Address</label>
+                                                <input type="email" id="reg-email" placeholder="Enter email">
+                                            </div>
+                                            <div class="input-group">
+                                                <label for="reg-password"><i data-lucide="lock"></i> Password</label>
+                                                <input type="password" id="reg-password" placeholder="Min 6 characters">
+                                            </div>
+                                            <div class="input-row">
+                                                <div class="input-group">
+                                                    <label for="reg-car"><i data-lucide="car"></i> EV Model</label>
+                                                    <select id="reg-car">
+                                                        <option value="Tata Nexon EV">Tata Nexon EV</option>
+                                                        <option value="MG ZS EV">MG ZS EV</option>
+                                                        <option value="Hyundai Kona">Hyundai Kona</option>
+                                                        <option value="BYD Atto 3">BYD Atto 3</option>
+                                                        <option value="Mahindra XUV400">Mahindra XUV400</option>
+                                                        <option value="Tesla Model 3">Tesla Model 3</option>
+                                                    </select>
+                                                </div>
+                                                <div class="input-group">
+                                                    <label for="reg-battery"><i data-lucide="battery-charging"></i> Cap (kWh)</label>
+                                                    <input type="number" id="reg-battery" value="40" min="15" max="100">
+                                                </div>
+                                            </div>
+                                            <button id="btn-register" class="btn btn-primary btn-block">
+                                                Sign Up <i data-lucide="user-plus"></i>
+                                            </button>
+                                            <p class="auth-switch">Already have an account? <span id="switch-to-login">Sign in</span></p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- SCREEN 2: Dashboard Map Screen -->
+                                <div id="screen-map-dashboard" class="screen-view">
+                                    <!-- Map Header Overlay -->
+                                    <div class="map-header-overlay">
+                                        <div class="search-box">
+                                            <i data-lucide="search"></i>
+                                            <input type="text" id="search-input" placeholder="Search charging bunks...">
+                                            <button id="btn-clear-search" class="hidden"><i data-lucide="x"></i></button>
+                                        </div>
+                                        
+                                        <!-- Filters Pills -->
+                                        <div class="filters-pills">
+                                            <button class="pill active" data-filter="all">All</button>
+                                            <button class="pill" data-filter="CCS2">CCS2</button>
+                                            <button class="pill" data-filter="Type 2">Type 2</button>
+                                            <button class="pill" data-filter="CHAdeMO">CHAdeMO</button>
+                                            <button class="pill" data-filter="Available">Available</button>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Interactive Leaflet Canvas -->
+                                    <div id="client-map"></div>
+                                    
+                                    <!-- Low Battery Alert Banner -->
+                                    <div id="low-battery-banner" class="low-battery-banner hidden animate-pulse">
+                                        <div class="banner-content">
+                                            <i data-lucide="alert-triangle"></i>
+                                            <div>
+                                                <h4>Low Battery Alert!</h4>
+                                                <p>Battery is at <span id="alert-battery-val">15</span>%. Find closest bunk?</p>
+                                            </div>
+                                        </div>
+                                        <button id="btn-find-closest" class="btn btn-sm btn-dark">Find</button>
+                                    </div>
+                                    
+                                    <!-- Mini Quick Card Overlay -->
+                                    <div id="station-quick-card" class="station-quick-card hidden">
+                                        <div class="quick-card-header">
+                                            <h4 id="qc-name">Tata Power EZ Charge</h4>
+                                            <span class="badge" id="qc-status">Available</span>
+                                        </div>
+                                        <p class="quick-card-address" id="qc-address">T. Nagar, Chennai</p>
+                                        <div class="quick-card-meta">
+                                            <span><i data-lucide="navigation" class="text-cyan"></i> <span id="qc-distance">1.2</span> km</span>
+                                            <span><i data-lucide="star" class="text-yellow"></i> <span id="qc-rating">4.6</span></span>
+                                            <span><i data-lucide="indian-rupee" class="text-emerald"></i> <span id="qc-rate">18</span>/kWh</span>
+                                        </div>
+                                        <div class="quick-card-actions">
+                                            <button class="btn btn-secondary btn-sm" id="btn-qc-navigate">
+                                                <i data-lucide="compass"></i> Route
+                                            </button>
+                                            <button class="btn btn-primary btn-sm" id="btn-qc-details">
+                                                Details <i data-lucide="chevron-right"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- SCREEN 3: Station Detail Screen -->
+                                <div id="screen-station-detail" class="screen-view">
+                                    <div class="detail-screen-wrapper">
+                                        <div class="detail-header">
+                                            <button class="btn-back" id="btn-detail-back"><i data-lucide="arrow-left"></i></button>
+                                            <h3>Station Details</h3>
+                                        </div>
+                                        
+                                        <div class="detail-body">
+                                            <div class="detail-hero">
+                                                <div class="hero-icon"><i data-lucide="zap"></i></div>
+                                                <h2 id="detail-name">Tata Power EZ Charge</h2>
+                                                <p id="detail-address">Giri Road, T. Nagar, Chennai</p>
+                                                <div class="detail-pills">
+                                                    <span id="detail-status-pill" class="badge badge-success">Available</span>
+                                                    <span id="detail-rating-pill" class="badge badge-warning"><i data-lucide="star"></i> 4.6</span>
+                                                    <span id="detail-hours-pill" class="badge badge-info"><i data-lucide="clock"></i> 24/7</span>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="detail-section">
+                                                <h4><i data-lucide="indian-rupee"></i> Pricing & Rate</h4>
+                                                <p>Charging Rate: <strong class="text-emerald">₹<span id="detail-rate">18.50</span> per kWh</strong></p>
+                                            </div>
+                                            
+                                            <div class="detail-section">
+                                                <h4><i data-lucide="cable"></i> Supported Connectors</h4>
+                                                <div class="connector-list" id="detail-connectors">
+                                                    <!-- Seeded dynamically -->
+                                                    <span class="connector-tag">CCS2 (Fast)</span>
+                                                    <span class="connector-tag">CHAdeMO</span>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="detail-section">
+                                                <h4><i data-lucide="phone"></i> Emergency Contact</h4>
+                                                <p id="detail-phone">+91 98765 43210</p>
+                                            </div>
+                                            
+                                            <div class="detail-nav-summary hidden" id="nav-instructions-box">
+                                                <h4><i data-lucide="compass"></i> Navigation Route</h4>
+                                                <div class="nav-metrics">
+                                                    <span>Distance: <strong id="nav-dist-val">--</strong> km</span>
+                                                    <span>Est. Time: <strong id="nav-time-val">--</strong> mins</span>
+                                                </div>
+                                                <div class="progress-bar-container">
+                                                    <div class="progress-bar-fill" id="nav-progress-fill"></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="detail-footer">
+                                            <button class="btn btn-secondary" id="btn-detail-navigate">
+                                                <i data-lucide="navigation"></i> Start Route
+                                            </button>
+                                            <button class="btn btn-primary" id="btn-detail-book">
+                                                Book Slot <i data-lucide="calendar"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- SCREEN 4: Slot Booking Screen -->
+                                <div id="screen-booking" class="screen-view">
+                                    <div class="detail-screen-wrapper">
+                                        <div class="detail-header">
+                                            <button class="btn-back" id="btn-booking-back"><i data-lucide="arrow-left"></i></button>
+                                            <h3>Book Charging Slot</h3>
+                                        </div>
+                                        
+                                        <div class="detail-body">
+                                            <div class="booking-summary-header">
+                                                <span class="text-muted">Reserving at</span>
+                                                <h4 id="book-station-name">Tata Power EZ Charge</h4>
+                                            </div>
+                                            
+                                            <div class="booking-section">
+                                                <h4>1. Select Connector</h4>
+                                                <div class="connector-radio-group" id="book-connector-select">
+                                                    <!-- Populated dynamically -->
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="booking-section">
+                                                <h4>2. Booking Date & Time</h4>
+                                                <div class="booking-time-inputs">
+                                                    <div class="input-group">
+                                                        <label for="book-date">Date</label>
+                                                        <input type="date" id="book-date">
+                                                    </div>
+                                                    <div class="input-group">
+                                                        <label for="book-time">Start Time</label>
+                                                        <input type="time" id="book-time" value="10:00">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="booking-section">
+                                                <h4>3. Charging Duration</h4>
+                                                <div class="duration-selector">
+                                                    <input type="range" id="book-duration" min="0.5" max="4.0" step="0.5" value="1.0">
+                                                    <div class="duration-val-labels">
+                                                        <span>0.5h</span>
+                                                        <span id="book-duration-display" class="highlight-val">1.0 Hour</span>
+                                                        <span>4.0h</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="booking-cost-calc">
+                                                <div class="cost-row">
+                                                    <span>Base Rate:</span>
+                                                    <span>₹<span id="book-base-rate">18.50</span> / kWh</span>
+                                                </div>
+                                                <div class="cost-row">
+                                                    <span>Est. Energy Transferred (15kW speed):</span>
+                                                    <span><span id="book-energy-transfer">15</span> kWh</span>
+                                                </div>
+                                                <hr>
+                                                <div class="cost-row grand-total">
+                                                    <span>Estimated Cost:</span>
+                                                    <span>₹<span id="book-total-cost">277.50</span></span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="detail-footer">
+                                            <button class="btn btn-primary btn-block" id="btn-booking-confirm">
+                                                Confirm Slot Reservation <i data-lucide="check-circle2"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- SCREEN 5: Active Charging Session Screen -->
+                                <div id="screen-charging-session" class="screen-view">
+                                    <div class="charging-session-wrapper">
+                                        <div class="session-header">
+                                            <h3>Charging Session</h3>
+                                            <span class="live-indicator"><span class="dot"></span> LIVE</span>
+                                        </div>
+                                        
+                                        <div class="charging-visualization">
+                                            <div class="battery-outer">
+                                                <div class="battery-inner" id="battery-fill-level" style="height: 40%;"></div>
+                                                <div class="battery-liquid"></div>
+                                                <div class="battery-text-overlay">
+                                                    <span id="charging-pct-large">40%</span>
+                                                    <p>charging...</p>
+                                                </div>
+                                            </div>
+                                            <div class="charging-glow"></div>
+                                        </div>
+                                        
+                                        <div class="session-stats-grid">
+                                            <div class="stat-box">
+                                                <span class="label">Delivered</span>
+                                                <span class="value"><span id="charge-delivered">0.00</span> kWh</span>
+                                            </div>
+                                            <div class="stat-box">
+                                                <span class="label">Speed</span>
+                                                <span class="value">22 kW (AC)</span>
+                                            </div>
+                                            <div class="stat-box">
+                                                <span class="label">Cost</span>
+                                                <span class="value">₹<span id="charge-cost">0.00</span></span>
+                                            </div>
+                                            <div class="stat-box">
+                                                <span class="label">Time Left</span>
+                                                <span class="value" id="charge-time-left">00:45:00</span>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="session-footer">
+                                            <button class="btn btn-danger btn-block" id="btn-stop-charging">
+                                                Stop Charging Session <i data-lucide="stop-circle"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- SCREEN 6: Bookings & History Screen -->
+                                <div id="screen-my-bookings" class="screen-view">
+                                    <div class="bookings-screen-wrapper">
+                                        <div class="detail-header">
+                                            <h3>My Reservations</h3>
+                                        </div>
+                                        <div class="bookings-list" id="my-bookings-list">
+                                            <!-- Dynamically generated list items -->
+                                            <div class="empty-state">
+                                                <i data-lucide="calendar-x"></i>
+                                                <p>No active bookings found.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- SCREEN 7: Notifications Screen -->
+                                <div id="screen-notifications" class="screen-view">
+                                    <div class="bookings-screen-wrapper">
+                                        <div class="detail-header">
+                                            <h3>System Messages</h3>
+                                        </div>
+                                        <div class="notifications-list" id="client-notifications-list">
+                                            <!-- Dynamically generated notifications -->
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- SCREEN 8: User Profile Screen -->
+                                <div id="screen-profile" class="screen-view">
+                                    <div class="profile-screen-wrapper">
+                                        <div class="profile-hero">
+                                            <div class="avatar"><i data-lucide="user"></i></div>
+                                            <h3 id="profile-username">Demo User</h3>
+                                            <p id="profile-email">demo@voltspot.com</p>
+                                        </div>
+                                        
+                                        <div class="profile-details-list">
+                                            <div class="profile-item">
+                                                <span class="label"><i data-lucide="car"></i> Registered EV:</span>
+                                                <span class="value" id="profile-car-model">Tata Nexon EV</span>
+                                            </div>
+                                            <div class="profile-item">
+                                                <span class="label"><i data-lucide="battery-charging"></i> Battery Size:</span>
+                                                <span class="value"><span id="profile-battery-cap">40</span> kWh</span>
+                                            </div>
+                                            <div class="profile-item">
+                                                <span class="label"><i data-lucide="map-pin"></i> Home coordinates:</span>
+                                                <span class="value">Chennai, India</span>
+                                            </div>
+                                        </div>
+                                        
+                                        <button class="btn btn-secondary btn-block logout-btn" id="btn-logout">
+                                            Sign Out <i data-lucide="log-out"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                            </div> <!-- END SCREEN CONTENT WRAPPER -->
+                            
+                            <!-- Phone Toast Alert Container -->
+                            <div class="phone-toast-container" id="phone-toast-container">
+                                <!-- Dynamic Toast Notifications -->
+                            </div>
+                            
+                            <!-- PHONE BOTTOM TAB BAR -->
+                            <nav class="phone-tab-bar" id="phone-tab-bar">
+                                <button class="tab-item active" data-target="screen-map-dashboard">
+                                    <i data-lucide="map"></i>
+                                    <span>Map</span>
+                                </button>
+                                <button class="tab-item" data-target="screen-my-bookings">
+                                    <i data-lucide="calendar"></i>
+                                    <span>Bookings</span>
+                                </button>
+                                <button class="tab-item" data-target="screen-notifications">
+                                    <i data-lucide="bell"></i>
+                                    <span class="nav-badge hidden" id="notif-badge-dot"></span>
+                                    <span>Alerts</span>
+                                </button>
+                                <button class="tab-item" data-target="screen-profile">
+                                    <i data-lucide="user"></i>
+                                    <span>Profile</span>
+                                </button>
+                            </nav>
+                            
+                        </div> <!-- END Phone screen -->
+                    </div>
+                    <!-- Home Bar Indicator -->
+                    <div class="phone-home-button"></div>
+                </div>
+            </section>
+            
+            <!-- RIGHT PANEL: Simulation Controls & Admin Dashboard -->
+            <section class="admin-dashboard-panel">
+                <div class="tabs-header">
+                    <button class="admin-tab active" data-admin-target="admin-simulation">
+                        <i data-lucide="sliders"></i> Telemetry & Simulation
+                    </button>
+                    <button class="admin-tab" data-admin-target="admin-analytics">
+                        <i data-lucide="bar-chart-3"></i> Admin Analytics
+                    </button>
+                    <button class="admin-tab" data-admin-target="admin-database">
+                        <i data-lucide="database"></i> System DB Manage
+                    </button>
+                </div>
+                
+                <div class="admin-tab-content active" id="admin-simulation">
+                    <div class="admin-card">
+                        <h3><i data-lucide="battery-warning" class="text-yellow"></i> Vehicle Battery Simulation</h3>
+                        <p class="card-desc">Simulate live vehicle battery drop to test low battery push notifications and nearest bunk finder recommendation routines.</p>
+                        
+                        <div class="simulation-slider-control">
+                            <div class="slider-header">
+                                <span>Battery Level:</span>
+                                <span class="slider-value" id="sim-battery-pct-val">80%</span>
+                            </div>
+                            <input type="range" id="sim-battery-slider" min="5" max="100" value="80" class="progress-slider">
+                            <div class="alert-trigger-indicator">
+                                <span class="indicator-marker" style="left: 20%;"></span>
+                                <span class="label">Low Battery Zone (<20%)</span>
+                            </div>
+                        </div>
+                        
+                        <div class="button-group">
+                            <button class="btn btn-secondary btn-sm" id="btn-sim-quick-drop">
+                                <i data-lucide="zap-off"></i> Force Low Battery (15%)
+                            </button>
+                            <button class="btn btn-secondary btn-sm" id="btn-sim-charge-full">
+                                <i data-lucide="battery-charging"></i> Refuel to 100%
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="admin-card">
+                        <h3><i data-lucide="map-pin" class="text-cyan"></i> Simulated User Location (GPS)</h3>
+                        <p class="card-desc">Drag or select a new location for the EV user. Watch VoltSpot calculate distances, identify the nearest bunks, and draw routing lines.</p>
+                        
+                        <div class="gps-coords-display">
+                            <div>
+                                <span class="label">Latitude:</span>
+                                <strong id="sim-lat">13.0827</strong>
+                            </div>
+                            <div>
+                                <span class="label">Longitude:</span>
+                                <strong id="sim-lng">80.2707</strong>
+                            </div>
+                        </div>
+                        
+                        <div class="preset-locations-grid">
+                            <button class="btn-preset" data-lat="13.0827" data-lng="80.2707">
+                                <i data-lucide="home"></i> Chennai Central
+                            </button>
+                            <button class="btn-preset" data-lat="13.0418" data-lng="80.2341">
+                                <i data-lucide="map-pin"></i> T. Nagar
+                            </button>
+                            <button class="btn-preset" data-lat="13.0062" data-lng="80.2574">
+                                <i data-lucide="map-pin"></i> Adyar Gate
+                            </button>
+                            <button class="btn-preset" data-lat="13.0882" data-lng="80.2118">
+                                <i data-lucide="map-pin"></i> Anna Nagar
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="admin-card">
+                        <h3><i data-lucide="toggle-left" class="text-emerald"></i> Live Charger Status Sim</h3>
+                        <p class="card-desc">Directly modify charger status to test real-time booking availability and maps marker updates.</p>
+                        
+                        <div class="status-updater-inputs">
+                            <select id="sim-station-select" class="form-control">
+                                <!-- Populated dynamically -->
+                            </select>
+                            <div class="status-radio-group">
+                                <label class="status-lbl label-avail">
+                                    <input type="radio" name="sim-status" value="Available" checked> Available
+                                </label>
+                                <label class="status-lbl label-occ">
+                                    <input type="radio" name="sim-status" value="Occupied"> Occupied
+                                </label>
+                                <label class="status-lbl label-maint">
+                                    <input type="radio" name="sim-status" value="Maintenance"> Maint.
+                                </label>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary btn-block btn-sm" id="btn-update-sim-status">
+                            Update Bunk Status & Notify Users <i data-lucide="bell-ring"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="admin-tab-content" id="admin-analytics">
+                    <div class="analytics-metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-icon icon-blue"><i data-lucide="users"></i></div>
+                            <div class="metric-val" id="metric-users">--</div>
+                            <div class="metric-label">Registered Users</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-icon icon-green"><i data-lucide="check-circle2"></i></div>
+                            <div class="metric-val" id="metric-bookings">--</div>
+                            <div class="metric-label">Reservations Made</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-icon icon-gold"><i data-lucide="indian-rupee"></i></div>
+                            <div class="metric-val" id="metric-revenue">₹--</div>
+                            <div class="metric-label">Simulated Revenue</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-icon icon-cyan"><i data-lucide="battery-charging"></i></div>
+                            <div class="metric-val" id="metric-occupancy">-- / --</div>
+                            <div class="metric-label">Bunks Active</div>
+                        </div>
+                    </div>
+                    
+                    <div class="charts-row">
+                        <div class="chart-container card">
+                            <h3><i data-lucide="wallet"></i> Revenue Distribution by Station (₹)</h3>
+                            <canvas id="revenueChart"></canvas>
+                        </div>
+                        <div class="chart-container card">
+                            <h3><i data-lucide="pie-chart"></i> Slot Booking Status Share</h3>
+                            <canvas id="statusChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="admin-tab-content" id="admin-database">
+                    <div class="admin-card">
+                        <div class="card-header-flex">
+                            <h3><i data-lucide="plus-circle" class="text-cyan"></i> Register New Charger Bunk</h3>
+                        </div>
+                        <form id="add-station-form" class="form-grid">
+                            <div class="input-group">
+                                <label>Station Name</label>
+                                <input type="text" id="add-name" required placeholder="e.g. Fortis EV Bunk">
+                            </div>
+                            <div class="input-group">
+                                <label>Address</label>
+                                <input type="text" id="add-address" required placeholder="e.g. Mount Road, Chennai">
+                            </div>
+                            <div class="input-row">
+                                <div class="input-group">
+                                    <label>Latitude</label>
+                                    <input type="number" step="any" id="add-lat" required placeholder="13.0">
+                                </div>
+                                <div class="input-group">
+                                    <label>Longitude</label>
+                                    <input type="number" step="any" id="add-lng" required placeholder="80.2">
+                                </div>
+                            </div>
+                            <div class="input-row">
+                                <div class="input-group">
+                                    <label>Rate per kWh (₹)</label>
+                                    <input type="number" step="0.1" id="add-rate" required placeholder="18.0">
+                                </div>
+                                <div class="input-group">
+                                    <label>Operating Hours</label>
+                                    <input type="text" id="add-hours" value="24/7">
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <label>Connectors (Check all that apply)</label>
+                                <div class="checkbox-group">
+                                    <label><input type="checkbox" name="add-connector" value="CCS2" checked> CCS2</label>
+                                    <label><input type="checkbox" name="add-connector" value="Type 2"> Type 2</label>
+                                    <label><input type="checkbox" name="add-connector" value="CHAdeMO"> CHAdeMO</label>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-sm">Add New Bunk to Database</button>
+                        </form>
+                    </div>
+                    
+                    <div class="admin-card">
+                        <h3><i data-lucide="list"></i> Live Bookings Database View</h3>
+                        <div class="table-container">
+                            <table class="db-table" id="admin-bookings-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>User</th>
+                                        <th>Bunk</th>
+                                        <th>Slot Time</th>
+                                        <th>Connector</th>
+                                        <th>Dur.</th>
+                                        <th>Cost</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Dynamic bookings -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+        </main>
+        
+        <!-- Bottom Project Details Footer -->
+        <footer class="project-footer">
+            <p>&copy; 2026 VoltSpot Project. Created by Vidhusha V. (25PMC173) & Kavitha I. (25PMC067) - MCA/Python Domain.</p>
+        </footer>
+    </div>
+
+    <!-- Custom Logic Script -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
